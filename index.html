@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fruatre Maou | Terminal</title>
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #0a0a0a;
+            --green: #00ff41;
+            --green-dim: #003b11;
+            --amber: #ffb000;
+            --text: #d0d0d0;
+            --scan-line: rgba(0, 255, 65, 0.03);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            background-color: var(--bg);
+            color: var(--green);
+            font-family: 'Fira Code', 'Courier New', monospace;
+            font-size: 14px;
+            line-height: 1.6;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* CRT Effects */
+        body::before {
+            content: " ";
+            display: block;
+            position: fixed;
+            top: 0; left: 0; bottom: 0; right: 0;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%), linear-gradient(90deg, rgba(255, 0, 0, 0.06), rgba(0, 255, 0, 0.02), rgba(0, 0, 255, 0.06));
+            z-index: 999;
+            background-size: 100% 2px, 3px 100%;
+            pointer-events: none;
+        }
+
+        .scanlines {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(to bottom, transparent 50%, rgba(0, 0, 0, 0.5) 50%);
+            background-size: 100% 4px;
+            pointer-events: none;
+            z-index: 998;
+            animation: scanline 10s linear infinite;
+        }
+
+        @keyframes scanline {
+            0% { transform: translateY(0); }
+            100% { transform: translateY(10px); }
+        }
+
+        .container { max-width: 900px; margin: 0 auto; padding: 2rem; }
+
+        /* Cursor */
+        .cursor {
+            display: inline-block;
+            width: 10px; height: 18px;
+            background: var(--green);
+            animation: blink 1s infinite;
+            vertical-align: middle;
+        }
+
+        @keyframes blink { 0%, 50% { opacity: 1; } 51%, 100% { opacity: 0; } }
+
+        /* Header */
+        .header { border-bottom: 2px solid var(--green-dim); padding-bottom: 1rem; margin-bottom: 2rem; }
+        .ascii-art {
+            color: var(--green);
+            font-size: 0.7rem; line-height: 1.2; margin-bottom: 1rem;
+            text-shadow: 0 0 10px rgba(0, 255, 65, 0.5);
+        }
+
+        .prompt { color: var(--amber); font-weight: 700; }
+        .command { color: var(--text); }
+        .output { color: var(--green); margin: 1rem 0; padding-left: 1rem; }
+
+        /* Sections */
+        .section { margin-bottom: 3rem; }
+        .section-title { 
+            color: var(--amber); 
+            font-weight: 700; 
+            margin-bottom: 1rem;
+            border: 1px solid var(--green-dim);
+            padding: 0.5rem;
+            display: inline-block;
+            background: rgba(0, 255, 65, 0.05);
+        }
+
+        .file-list { list-style: none; padding-left: 1rem; }
+        .file-list li { 
+            margin-bottom: 0.5rem; 
+            display: flex; 
+            align-items: center; 
+            gap: 0.5rem;
+        }
+        .file-list li::before { content: "📄"; color: var(--amber); }
+        .file-list li.dir::before { content: "📁"; color: var(--amber); }
+
+        .highlight { color: var(--amber); font-weight: 700; }
+        .comment { color: #505050; }
+        .key { color: var(--amber); }
+
+        /* Project Cards */
+        .project-box {
+            border: 1px solid var(--green-dim);
+            margin: 1rem 0;
+            padding: 1rem;
+            background: rgba(0, 255, 65, 0.02);
+            transition: all 0.3s;
+        }
+
+        .project-box:hover {
+            border-color: var(--green);
+            background: rgba(0, 255, 65, 0.05);
+            box-shadow: 0 0 20px rgba(0, 255, 65, 0.1);
+        }
+
+        .project-header { display: flex; justify-content: space-between; margin-bottom: 0.5rem; }
+        .project-name { color: var(--amber); font-weight: 700; font-size: 1.1rem; }
+        .project-status { color: var(--green); font-size: 0.8rem; }
+        .project-url { color: #505050; margin-bottom: 0.5rem; display: block; }
+        .project-desc { color: var(--text); margin-bottom: 0.5rem; line-height: 1.5; }
+        
+        .tags { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+        .tag { 
+            border: 1px solid var(--green-dim); 
+            padding: 0.1rem 0.5rem; 
+            font-size: 0.75rem;
+            color: var(--green);
+        }
+
+        /* Table */
+        table { width: 100%; border-collapse: collapse; margin: 1rem 0; }
+        th, td { text-align: left; padding: 0.5rem; border: 1px solid var(--green-dim); }
+        th { color: var(--amber); background: rgba(0, 255, 65, 0.05); }
+        tr:hover { background: rgba(0, 255, 65, 0.02); }
+
+        /* Contact */
+        .contact-line { margin: 0.5rem 0; }
+        .contact-line a { color: var(--green); text-decoration: none; }
+        .contact-line a:hover { color: var(--amber); text-decoration: underline; }
+
+        /* Typing effect */
+        .typewriter {
+            overflow: hidden;
+            border-right: 2px solid var(--green);
+            white-space: nowrap;
+            animation: typing 3.5s steps(40, end), blink-caret 0.75s step-end infinite;
+        }
+
+        @keyframes typing { from { width: 0 } to { width: 100% } }
+        @keyframes blink-caret { from, to { border-color: transparent } 50% { border-color: var(--green); } }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 10px; }
+        ::-webkit-scrollbar-track { background: var(--bg); }
+        ::-webkit-scrollbar-thumb { background: var(--green-dim); border: 1px solid var(--green); }
+        
+        @media (max-width: 768px) {
+            .ascii-art { font-size: 0.5rem; }
+            .project-header { flex-direction: column; }
+        }
+    </style>
+<base target="_blank">
+</head>
+<body>
+    <div class="scanlines"></div>
+    
+    <div class="container">
+        <div class="header">
+            <pre class="ascii-art">
+███████╗██████╗ ██╗   ██╗ █████╗ ████████╗██████╗ ███████╗    ███╗   ███╗ █████╗ ██████╗ ██╗   ██╗
+██╔════╝██╔══██╗██║   ██║██╔══██╗╚══██╔══╝██╔══██╗██╔════╝    ████╗ ████║██╔══██╗██╔══██╗██║   ██║
+█████╗  ██████╔╝██║   ██║███████║   ██║   ██████╔╝█████╗      ██╔████╔██║███████║██████╔╝██║   ██║
+██╔══╝  ██╔══██╗██║   ██║██╔══██║   ██║   ██╔══██╗██╔══╝      ██║╚██╔╝██║██╔══██║██╔═══╝ ██║   ██║
+██║     ██║  ██║╚██████╔╝██║  ██║   ██║   ██║  ██║███████╗    ██║ ╚═╝ ██║██║  ██║██║     ╚██████╔╝
+╚═╝     ╚═╝  ╚═╝ ╚═════╝ ╚═╝  ╚═╝   ╚═╝   ╚═╝  ╚═╝╚══════╝    ╚═╝     ╚═╝╚═╝  ╚═╝╚═╝      ╚═════╝ 
+            </pre>
+            <div>
+                <span class="prompt">root@fruatre-maou:~$</span> <span class="command">cat user.info</span>
+            </div>
+            <div class="output">
+                <span class="highlight">NAME:</span> Cahya Cipta Mauladin<br>
+                <span class="highlight">ALIAS:</span> Fruatre Maou<br>
+                <span class="highlight">LOC:</span> Jakarta, Indonesia<br>
+                <span class="highlight">DOB:</span> 2007-04-01<br>
+                <span class="highlight">STATUS:</span> Grade 12 SMK | Tech Explorer | Anime Enthusiast<br>
+                <span class="highlight">INTERESTS:</span> [WhatsApp_Bots, Web_Scraping, Full_Stack_Dev, Anime_Streaming]<br>
+                <span class="comment"># Keep coding, keep watching anime.</span>
+            </div>
+        </div>
+
+        <div class="section">
+            <div class="section-title">$ ls -la timeline/</div>
+            <table>
+                <tr>
+                    <th>Year</th>
+                    <th>Event</th>
+                    <th>Description</th>
+                </tr>
+                <tr>
+                    <td>2023</td>
+                    <td>init_it_journey</td>
+                    <td>Kelas 10 SMK, first contact dengan programming</td>
+                </tr>
+                <tr>
+                    <td>2024</td>
+                    <td>whatsapp_bot.exe</td>
+                    <td>Belajar automation & bot development</td>
+                </tr>
+                <tr>
+                    <td>2025</td>
+                    <td>scraping_module</td>
+                    <td>Web scraping & data extraction</td>
+                </tr>
+                <tr>
+                    <td>NOW</td>
+                    <td>fullstack_deploy</td>
+                    <td>HTML, CSS, JS, TS - Web development</td>
+                </tr>
+            </table>
+        </div>
+
+        <div class="section">
+            <div class="section-title">$ ls projects/ | grep -v "node_modules"</div>
+            
+            <div class="project-box">
+                <div class="project-header">
+                    <span class="project-name">weather.app</span>
+                    <span class="project-status">[ONLINE]</span>
+                </div>
+                <span class="project-url">~ weather.fruatre.my.id</span>
+                <div class="project-desc">Real-time weather data interface. API integration dengan lokasi detection.</div>
+                <div class="tags">
+                    <span class="tag">Weather</span>
+                    <span class="tag">API</span>
+                    <span class="tag">Live</span>
+                </div>
+            </div>
+
+            <div class="project-box">
+                <div class="project-header">
+                    <span class="project-name">snippet.db</span>
+                    <span class="project-status">[ONLINE]</span>
+                </div>
+                <span class="project-url">~ snippet.fruatre.my.id</span>
+                <div class="project-desc">Code snippet repository untuk developers.</div>
+                <div class="tags">
+                    <span class="tag">Tools</span>
+                    <span class="tag">Database</span>
+                </div>
+            </div>
+
+            <div class="project-box">
+                <div class="project-header">
+                    <span class="project-name">mapel.scheduler</span>
+                    <span class="project-status">[ONLINE]</span>
+                </div>
+                <span class="project-url">~ mapel.fruatre.my.id</span>
+                <div class="project-desc">Sistem jadwal mata pelajaran SMK.</div>
+                <div class="tags">
+                    <span class="tag">Education</span>
+                    <span class="tag">Schedule</span>
+                </div>
+            </div>
+
+            <div class="project-box">
+                <div class="project-header">
+                    <span class="project-name">yt.downloader</span>
+                    <span class="project-status">[ONLINE]</span>
+                </div>
+                <span class="project-url">~ ytdownloader.fruatre.my.id</span>
+                <div class="project-desc">Media extraction tool untuk YouTube content.</div>
+                <div class="tags">
+                    <span class="tag">Downloader</span>
+                    <span class="tag">Media</span>
+                </div>
+            </div>
+
+            <div class="project-box" style="border-color: var(--amber);">
+                <div class="project-header">
+                    <span class="project-name" style="color: var(--amber);">violetta.stream</span>
+                    <span class="project-status">[STREAMING]</span>
+                </div>
+                <span class="project-url">~ violetta.fruatre.my.id</span>
+                <div class="project-desc"><span class="highlight">[MAJOR PROJECT]</span> Anime streaming platform dengan koleksi lengkap.</div>
+                <div class="tags">
+                    <span class="tag" style="border-color: var(--amber); color: var(--amber);">Streaming</span>
+                    <span class="tag" style="border-color: var(--amber); color: var(--amber);">Anime</span>
+                    <span class="tag" style="border-color: var(--amber); color: var(--amber);">FullStack</span>
+                </div>
+            </div>
+
+            <div class="project-box">
+                <div class="project-header">
+                    <span class="project-name">api.gateway</span>
+                    <span class="project-status">[ONLINE]</span>
+                </div>
+                <span class="project-url">~ api.fruatre.my.id</span>
+                <div class="project-desc">REST API services untuk integrasi aplikasi.</div>
+                <div class="tags">
+                    <span class="tag">Backend</span>
+                    <span class="tag">REST</span>
+                </div>
+            </div>
+
+            <div class="project-box" style="border-color: var(--amber);">
+                <div class="project-header">
+                    <span class="project-name" style="color: var(--amber);">nephra.manga</span>
+                    <span class="project-status">[READER]</span>
+                </div>
+                <span class="project-url">~ nephra.fruatre.my.id</span>
+                <div class="project-desc"><span class="highlight">[MAJOR PROJECT]</span> Manga reading platform dengan optimal reader.</div>
+                <div class="tags">
+                    <span class="tag" style="border-color: var(--amber); color: var(--amber);">Manga</span>
+                    <span class="tag" style="border-color: var(--amber); color: var(--amber);">Reader</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="section">
+            <div class="section-title">$ cat tools.config</div>
+            <div class="output">
+                <span class="key">TERMINAL:</span> Termius, Termux<br>
+                <span class="key">VERSION_CONTROL:</span> GitHub<br>
+                <span class="key">EDITOR:</span> Acode<br>
+                <span class="key">LANGUAGES:</span> JavaScript, TypeScript, HTML5, CSS3<br>
+                <span class="key">STATUS:</span> <span style="color: var(--green);">OPERATIONAL</span>
+            </div>
+        </div>
+
+        <div class="section">
+            <div class="section-title">$ cat contact.json | jq</div>
+            <div class="output">
+                {<br>
+                &nbsp;&nbsp;"whatsapp": "<a href="https://wa.me/6285817597752">085817597752</a>",<br>
+                &nbsp;&nbsp;"email": "<a href="mailto:fruatremaou@gmail.com">fruatremaou@gmail.com</a>",<br>
+                &nbsp;&nbsp;"instagram": "<a href="https://instagram.com/anunya_diitu">@anunya_diitu</a>",<br>
+                &nbsp;&nbsp;"github": "<a href="https://github.com/FruatreMaou">FruatreMaou</a>",<br>
+                &nbsp;&nbsp;"channel": "<a href="https://whatsapp.com/channel/0029Vb8JrC33GJP0ejgQFf22">WhatsApp_Channel</a>"<br>
+                }
+            </div>
+        </div>
+
+        <div style="margin-top: 3rem; padding-top: 2rem; border-top: 2px solid var(--green-dim); text-align: center; color: #505050; font-size: 0.8rem;">
+            <span class="prompt">root@fruatre-maou:~$</span> <span class="cursor"></span><br>
+            <br>
+            &lt;/&gt; 2025 Cahya Cipta Mauladin - Jakarta, Indonesia
+        </div>
+    </div>
+
+    <script>
+        // Simulate terminal typing effect on load
+        document.addEventListener('DOMContentLoaded', () => {
+            console.log('System initialized...');
+            console.log('User: Fruatre Maou');
+            console.log('Status: Online');
+        });
+    </script>
+</body>
+</html>
